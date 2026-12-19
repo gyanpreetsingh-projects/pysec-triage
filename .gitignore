@@ -1,0 +1,7 @@
+.venv/
+_pycache_/
+*.pyc
+.pytest_cache/
+.env
+output.json
+report.md
