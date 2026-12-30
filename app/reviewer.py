@@ -1,7 +1,7 @@
 import json
 import os
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 
 DEFAULT_MODEL = "gemini-helium"
 
@@ -27,11 +27,19 @@ def review_finding(finding: dict, model: str = DEFAULT_MODEL) -> dict:
     )
 
     client = genai.Client()
-    response = client.models.generate_content(
-        model=model,
-        contents=prompt,
-        config=types.GenerateContentConfig(response_mime_type="application/json"),
-    )
+    try:
+        response = client.models.generate_content(
+            model=model,
+            contents=prompt,
+            config=types.GenerateContentConfig(response_mime_type="application/json"),
+        )
+    except errors.APIError as exc:
+        return {
+            "is_real_issue": None,
+            "priority": "unknown",
+            "reason": f"API error ({exc.code}): {exc.message or 'Request failed.'}",
+            "fix": "",
+        }
 
     text = _clean_json(response.text or "")
     try:
@@ -43,4 +51,3 @@ def review_finding(finding: dict, model: str = DEFAULT_MODEL) -> dict:
             "reason": "Could not parse model response as JSON.",
             "fix": text,
         }
-
